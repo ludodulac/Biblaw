@@ -22,7 +22,7 @@ assert "thematic||themeMatches?'Voir le psaume source':'Voir'" in js
 assert 'data-open=' in js and 'data-open=' not in html
 assert "bookMeta||'Corpus structuré'" in js
 assert 'id="downloadRecord"' in html and 'Télécharger PDF' in html
-assert 'js/biblaw-pdf.js' in html and 'BiblawPDF.download(state.noteExportRecord||state.active,scope)' in js
+assert 'js/biblaw-pdf.js' in html and 'BiblawPDF.download(state.noteExportRecord||state.readerPair?.psalm||state.active,scope)' in js
 assert 'name="readerPart" value="psalm"' in html and 'name="readerPart" value="prayer"' in html and 'name="readerPart" value="both"' in html
 assert 'id="sourceScope"' in html and html.count('name="sourceType"') == 4
 for source_type in ('psalm','prayer','note','annex'):
@@ -69,13 +69,13 @@ assert mode_aware in js
 
 # Shared result/document surfaces must respect the rendering mode: exact search highlights,
 # thematic search escapes normally instead of turning theme-label tokens into visual evidence.
-assert '${modeAwareText(r.title' in js
+assert '${esc(r.title)}' in js and '${modeAwareText(r.title' not in js
 assert '${modeAwareText(thematic.teaching||summary(r))}' in js
 assert "${modeAwareText(thematic.teaching||'')}" in js
 assert '${modeAwareText(summary(r))}' in js
-opened = js[js.index('function open(id, citedVerses=null)'):js.index('function activeText()')]
-assert '${modeAwareText(v.text)}' in opened
-assert '${modeAwareText(r.attachedPrayer.text)}' in opened
+opened = js[js.index('function open(id, citedVerses=null, fromSearch=false)'):js.index('function activeText()')]
+assert "${scopedText(v.text,'psalm')}" in opened
+assert "${scopedText(prayer.text,'prayer')}" in opened
 assert "${modeAwareText(r.text||r.summary||'')}" in opened
 
 # Documentary thematic passages remain driven by recorded verse numbers and never by query highlighting.

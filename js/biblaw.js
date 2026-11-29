@@ -34,7 +34,7 @@
   const highlighted = value => { const terms=queryTerms(); if(!terms.size)return esc(value); return String(value||'').split(/([\p{L}\p{N}œŒæÆ’'-]+)/gu).map(part=>terms.has(norm(part))?`<mark class="search-hit">${esc(part)}</mark>`:esc(part)).join(''); };
   const modeAwareText = value => state.mode==='exact' ? highlighted(value) : esc(value);
   const type = r => r.recordType === 'master-prayer' ? 'prayer' : r.recordType;
-  const textFragments = r => r.recordType === 'psalm' ? [r.title, ...(r.verses || []).map(v => v.text)].filter(Boolean) : [r.title, r.text, r.summary].filter(Boolean);
+  const textFragments = r => r.recordType === 'psalm' ? (r.verses || []).map(v => v.text).filter(Boolean) : [r.text || r.summary].filter(Boolean);
   const literalIncludes = (value, query) => literalOccurrenceCount({id:'__temporary',_literal:value},query)>0;
   const literalOccurrenceCount = (r, query) => {
     const needle=norm(query); if(!needle)return 0;
@@ -696,7 +696,7 @@
       const title=r.title||(r.recordType==='master-prayer'?`Prière ${r.number}`:'Note associée');
       return `<article class="result-card result-card-compact${companion?.dualExactQueries?' result-card-dual-exact':''}">
         <button class="result-summary-toggle" type="button" data-open="${esc(r.id)}" aria-label="Lire ${esc(r.title||'ce texte')}">
-          <span class="result-identity"><span class="result-doc">${esc(label(r))}</span><span class="result-title">${modeAwareText(r.title)}</span><span class="result-meta">${esc(bookMeta||'Corpus structuré')}</span></span>
+          <span class="result-identity"><span class="result-doc">${esc(label(r))}</span><span class="result-title">${esc(r.title)}</span><span class="result-meta">${esc(bookMeta||'Corpus structuré')}</span></span>
           <span class="result-status"><strong class="score">${esc(status)}</strong><span class="result-chevron" aria-hidden="true">›</span></span>
         </button>
         <button class="result-more-toggle" type="button" data-toggle-result aria-expanded="false">Extrait et thèmes ⌄</button>
@@ -704,7 +704,7 @@
       </article>`;
     }).join('');
     document.querySelectorAll('[data-toggle-result]').forEach(button=>button.onclick=()=>{ const details=button.nextElementSibling; const open=button.getAttribute('aria-expanded')==='true'; button.setAttribute('aria-expanded',String(!open)); details.hidden=open; });
-    document.querySelectorAll('[data-open]').forEach(b=>b.onclick=e=>{e.stopPropagation();open(b.dataset.open);}); bindThemeLinks($('results')); bindTextSearchLink();
+    document.querySelectorAll('[data-open]').forEach(b=>b.onclick=e=>{e.stopPropagation();open(b.dataset.open,null,true);}); bindThemeLinks($('results')); bindTextSearchLink();
   }
   function bindTextSearchLink(){ const button=document.querySelector('[data-show-text-search]'); if(button)button.onclick=()=>{ activateExactMode(); search(); window.scrollTo({top:$('results').offsetTop-90,behavior:'smooth'}); }; }
   // 073: Independent navigation, restricted to the eleven published note IDs.
@@ -999,7 +999,7 @@
     const target=$('ambiguityPanel').hidden?document.querySelector('.results-section'):$('ambiguityPanel');
     if (target)target.scrollIntoView({behavior:'smooth',block:'start'});
   }
-  function open(id, citedVerses=null){
+  function open(id, citedVerses=null, fromSearch=false){
     const r=state.recordById.get(id)||state.archivedNoteById.get(id);if(!r)return;
     const targetVerses=Array.isArray(citedVerses)&&r.recordType==='psalm'?new Set(citedVerses.map(Number)):null;
     const fromFAQ=Boolean(targetVerses?.size) ||
@@ -1010,8 +1010,15 @@
     $('dialogTitle').textContent=r.title||(r.recordType==='master-prayer'?`Prière ${r.number}`:r.recordType==='note'&&r.bookNumber?
       'Note '+r.noteNumber+' · Livre '+r.bookNumber+' · Psaume '+r.psalmNumber:r.sourceKind==='annex'?
       r.documentTitle+' · Note '+r.noteNumber:'Note associée');
-    const hasPrayer=r.recordType==='psalm'&&Boolean(r.attachedPrayer?.text);
-    state.readerPart=fromFAQ?'psalm':hasPrayer?'both':'psalm';
+    const primaryPrayer=r.recordType==='master-prayer';
+    const psalm=primaryPrayer?state.recordById.get(r.appliesToPsalmId):r.recordType==='psalm'?r:null;
+    const prayer=primaryPrayer?r:psalm?.attachedPrayer;
+    const hasPrayer=Boolean(psalm&&prayer?.text);
+    const allowed=fromSearch?selectedTypes():null;
+    const both=hasPrayer&&(allowed?(allowed.has('psalm')&&allowed.has('prayer')):!primaryPrayer);
+    state.readerPair=hasPrayer?{psalm,prayer,primaryPrayer,inline:Boolean(allowed&&!both)}:null;
+    state.readerPart=fromFAQ?'psalm':both?'both':primaryPrayer&&hasPrayer?'prayer':'psalm';
+    const scopedText=(value,kind)=>allowed&&!allowed.has(kind)?esc(value):modeAwareText(value);
     $('faqReturnFromPsalm').hidden=!fromFAQ;
     $('faqReturnFromPsalm').textContent=document.body.classList.contains('view-animals')?'← Retour à l’animal':
       document.body.classList.contains('view-numbers')?'← Retour au nombre':
@@ -1024,15 +1031,15 @@
     $('faqVerseContext').hidden=!targetVerses?.size;
     $('faqVerseContext').textContent=targetVerses?.size?
       'Versets cités dans la réponse : '+[...targetVerses].join(', '):'';
-    $('readerChoice').hidden=!hasPrayer;
+    $('readerChoice').hidden=!hasPrayer||Boolean(state.readerPair?.inline);
     document.querySelectorAll('[name=readerPart]').forEach(input=>{input.checked=input.value===state.readerPart;});
     $('readerExportStatus').hidden=true;
     $('downloadRecord').hidden=false;
-    if(r.recordType==='psalm'){
-      const verses=(r.verses||[]).map(v=>`<div class="verse${targetVerses?.has(Number(v.number))?' faq-cited-verse':''}" data-verse="${esc(v.number)}"><div class="verse-number">${v.number}</div><div>${v.speakerId?`<span class="speaker">${esc(v.speakerId.replaceAll('-',' '))} · ${esc(v.speechRole||'')}</span>`:''}${modeAwareText(v.text)}</div></div>`).join('');
-      const themesBlock=`<section class="related-themes dialog-themes"><div class="context-label">Thèmes présents dans ce psaume</div>${themeTags(state.themesByRecord.get(r.id)||[])}</section>`;
-      const prayerBlock=hasPrayer?`<section class="prayer-block"><h3>Prière ${r.attachedPrayer.number}</h3>${modeAwareText(r.attachedPrayer.text)}</section>`:'';
-      state.readerHtml={psalm:verses+themesBlock,prayer:prayerBlock};
+    if(psalm&&(!primaryPrayer||hasPrayer)){
+      const verses=(psalm.verses||[]).map(v=>`<div class="verse${targetVerses?.has(Number(v.number))?' faq-cited-verse':''}" data-verse="${esc(v.number)}"><div class="verse-number">${v.number}</div><div>${v.speakerId?`<span class="speaker">${esc(v.speakerId.replaceAll('-',' '))} · ${esc(v.speechRole||'')}</span>`:''}${scopedText(v.text,'psalm')}</div></div>`).join('');
+      const themesBlock=`<section class="related-themes dialog-themes"><div class="context-label">Thèmes présents dans ce psaume</div>${themeTags(state.themesByRecord.get(psalm.id)||[])}</section>`;
+      const prayerBlock=hasPrayer?`<section class="prayer-block"><h3>Prière ${esc(prayer.number)}</h3>${scopedText(prayer.text,'prayer')}</section>`:'';
+      state.readerHtml={psalm:(primaryPrayer?`<h3>${esc(psalm.title||'Psaume '+psalm.number)}</h3>`:'')+verses+themesBlock,prayer:prayerBlock};
     }else if(r.recordType==='annex'){
       const source='<p class="notes-source-reference">Bible essénienne · introduction, page'+
         (r.source.printedPageStart===r.source.printedPageEnd?' ':'s ')+
@@ -1124,6 +1131,8 @@
   }
   // One delegated handler survives reader re-renders and avoids per-note listeners.
   $('dialogContent').addEventListener('click',event=>{
+    const toggle=event.target.closest('[data-reader-associated]');
+    if(toggle){const pair=state.readerPair;if(!pair)return;state.readerPart=state.readerPart==='both'?(pair.primaryPrayer?'prayer':'psalm'):'both';renderReader(false);$('dialogContent').querySelector('[data-reader-associated]')?.focus();return;}
     const button=event.target.closest('[data-open-single-note]');
     if(!button || !$('dialogContent').contains(button))return;
     const id=button.dataset.openSingleNote;
@@ -1131,11 +1140,14 @@
     $('recordDialog').close();
     open(id);
   });
-  function renderReader(){
+  function renderReader(resetScroll=true){
     const visible=state.readerPart, parts=state.readerHtml||{psalm:'',prayer:''};
-    $('dialogContent').innerHTML=(visible!=='prayer'?parts.psalm:'')+(visible!=='psalm'?parts.prayer:'');
+    const pair=state.readerPair;
+    const psalm=visible!=='prayer'?parts.psalm:'',prayer=visible!=='psalm'?parts.prayer:'';
+    if(pair?.inline){const expanded=visible==='both',name=pair.primaryPrayer?'le psaume':'la prière';const toggle=`<p><button type="button" class="secondary" data-reader-associated aria-expanded="${expanded}">${expanded?'Masquer':'Lire'} ${name} ${expanded?'↑':'↓'}</button></p>`;$('dialogContent').innerHTML=(pair.primaryPrayer?prayer:psalm)+toggle+(expanded?(pair.primaryPrayer?psalm:prayer):'');}
+    else $('dialogContent').innerHTML=pair?.primaryPrayer?prayer+psalm:psalm+prayer;
     bindThemeLinks($('dialogContent'));
-    $('dialogContent').scrollTop=0;
+    if(resetScroll)$('dialogContent').scrollTop=0;
   }
   function activeText(){
     const r=state.active;if(!r)return'';
@@ -1347,19 +1359,19 @@
     if(!state.active)return;
     const status=$('readerExportStatus');status.hidden=true;
     try{
-      const scope=state.active.recordType==='psalm'?(state.active.attachedPrayer?.text?state.readerPart:'psalm'):'both';
+      const scope=state.readerPair?state.readerPart:state.active.recordType==='psalm'?'psalm':'both';
       if(state.active.recordType==='note' && !state.active.publicationStatus && !state.noteExportRecord){
         status.textContent='La transcription intégrale est encore en cours de chargement. Réessayez dans un instant.';
         status.hidden=false;
         return;
       }
-      BiblawPDF.download(state.noteExportRecord||state.active,scope);
+      BiblawPDF.download(state.noteExportRecord||state.readerPair?.psalm||state.active,scope);
     }catch(error){
       status.textContent='Téléchargement impossible : '+String(error?.message||error);
       status.hidden=false;
     }
   };
-  document.querySelectorAll('[name=readerPart]').forEach(x=>x.onchange=()=>{if(!x.checked||!state.active?.attachedPrayer?.text)return;state.readerPart=x.value;renderReader();});
+  document.querySelectorAll('[name=readerPart]').forEach(x=>x.onchange=()=>{if(!x.checked||!state.readerPair)return;state.readerPart=x.value;renderReader();});
   BiblawFAQ.setOpenPsalm(ref=>open(ref.recordId,ref.verses));
   globalThis.BiblawAnimals?.setOpenPsalm(ref=>open(ref.recordId,ref.verses));
   globalThis.BiblawNumbers?.setOpenPsalm(ref=>open(ref.recordId,ref.verses));

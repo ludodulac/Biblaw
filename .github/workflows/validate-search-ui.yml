@@ -60,14 +60,15 @@ jobs:
           engine_js=Path('js/theme-suggestion-engine.js').read_text(encoding='utf-8')
           search_js=js+'\n'+engine_js
           css=Path('css/biblaw.css').read_text(encoding='utf-8')
-          required=('query','searchButton','archangelFilter','ambiguityPanel','suggestionKicker','suggestionTitle','senseChoices','closeAmbiguity','results','resultCount','themeDirectory','indexPanel','recordDialog','dialogContent')
+          required=('query','searchButton','archangelFilter','ambiguityPanel','suggestionKicker','suggestionTitle','senseChoices','closeAmbiguity','results','resultCount','recordDialog','dialogContent')
           missing=[item for item in required if f'id="{item}"' not in html]
           assert not missing, f'missing DOM ids: {missing}'
           assert 'id="bookFilter"' not in html and 'bookFilter' not in js
           assert 'value="chouette"' not in html and 'id="query" type="search" value=""' in html
           assert 'numéro de psaume' in html.lower()
           assert 'value="psalm" checked' in html
-          for value in ('prayer','note','annex'): assert f'value="{value}" checked' not in html
+          assert 'value="annex" checked' in html
+          for value in ('prayer','note'): assert f'value="{value}" checked' not in html
           for needle in ('themesByRecord','function contextualVerses','Passage concerné','Autres thèmes dans ce psaume','Thèmes présents dans ce psaume','dialog-themes','data-related-theme','const importanceRank','function exactVerses','const highlighted','const textFragments','const literalIncludes','const literalTextMatch','const stripLeadingArticle','const themeQueryForms','const activateThemeMode','function navigateToTheme(theme)','unresolvedTheme:true','Aucun thème indexé ne correspond à cette recherche','function textualPsalmMatches','data-show-text-search','function resolveIndexedThemes(query)','if(resolvedThemes.length<=1){hideAmbiguity();return;}','alias?.themeIds?.length','const parsePsalmNumberQuery','function psalmNumberMatches(number)'):
               assert needle in search_js, needle
           assert '.theme-context' in css and '.compact-related' in css and '.search-hit' in css
@@ -85,13 +86,14 @@ jobs:
           assert 'literalIncludes(v.text,query)' in exact and 'highlighted(v.text)' in exact
           assert '<mark class="search-hit">' in js
           assert "const modeAwareText = value => state.mode==='exact' ? highlighted(value) : esc(value);" in js
-          assert "${modeAwareText(r.title" in js
+          assert '${esc(r.title)}' in js and '${modeAwareText(r.title' not in js
           assert "${modeAwareText(thematic.teaching||summary(r))}" in js
           assert "${modeAwareText(thematic.teaching||'')}" in js
           assert "${modeAwareText(summary(r))}" in js
           opened=js[js.index('function open(id,'):js.index('function activeText')]
-          assert '${modeAwareText(v.text)}' in opened
-          assert '${modeAwareText(r.attachedPrayer.text)}' in opened
+          assert "${scopedText(v.text,'psalm')}" in opened
+          assert "${scopedText(prayer.text,'prayer')}" in opened
+          assert 'data-reader-associated' in opened and 'allowed.has(kind)?esc(value):modeAwareText(value)' in opened
           assert "${modeAwareText(r.text||r.summary||'')}" in opened
           assert 'highlighted(v.text)' not in opened and 'highlighted(r.attachedPrayer.text)' not in opened
           assert "state.mode='themes'" in js and "state.mode='exact'" in js
@@ -102,7 +104,7 @@ jobs:
           assert 'theme.occurrenceCount||theme.occurrences?.length||0' in js and "theme.id?` · ${esc(theme.id)}`:''" not in js
           assert "const theme=state.themeById.get(btn.dataset.themeId);if(!theme)return;$('query').value=theme.label;search();" in js
           assert "navigateToTheme(state.themeById.get(b.dataset.relatedTheme))" in js
-          assert 'closeIndex();navigateToTheme(t)' in js
+          assert 'function renderBibleThemesAlphabetical()' in js and 'state.bibleThemeSelected=theme.id' in js
           def norm(value):
               value=''.join(c for c in unicodedata.normalize('NFD', str(value or '')) if unicodedata.category(c)!='Mn').lower().replace('œ','oe').replace('æ','ae').replace('’',' ').replace("'",' ')
               return re.sub(r'\s+',' ',re.sub(r'[^a-z0-9\s-]',' ',value).replace('-',' ')).strip()
