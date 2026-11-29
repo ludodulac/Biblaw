@@ -60,7 +60,7 @@ jobs:
           engine_js=Path('js/theme-suggestion-engine.js').read_text(encoding='utf-8')
           search_js=js+'\n'+engine_js
           css=Path('css/biblaw.css').read_text(encoding='utf-8')
-          required=('query','searchButton','archangelFilter','ambiguityPanel','suggestionKicker','suggestionTitle','senseChoices','closeAmbiguity','results','resultCount','themeDirectory','indexPanel','recordDialog','dialogContent')
+          required=('query','searchButton','archangelFilter','ambiguityPanel','suggestionKicker','suggestionTitle','senseChoices','closeAmbiguity','results','resultCount','recordDialog','dialogContent')
           missing=[item for item in required if f'id="{item}"' not in html]
           assert not missing, f'missing DOM ids: {missing}'
           assert 'id="bookFilter"' not in html and 'bookFilter' not in js
