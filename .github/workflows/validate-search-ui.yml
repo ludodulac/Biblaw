@@ -104,7 +104,7 @@ jobs:
           assert 'theme.occurrenceCount||theme.occurrences?.length||0' in js and "theme.id?` · ${esc(theme.id)}`:''" not in js
           assert "const theme=state.themeById.get(btn.dataset.themeId);if(!theme)return;$('query').value=theme.label;search();" in js
           assert "navigateToTheme(state.themeById.get(b.dataset.relatedTheme))" in js
-          assert 'closeIndex();navigateToTheme(t)' in js
+          assert 'function renderBibleThemesAlphabetical()' in js and 'state.bibleThemeSelected=theme.id' in js
           def norm(value):
               value=''.join(c for c in unicodedata.normalize('NFD', str(value or '')) if unicodedata.category(c)!='Mn').lower().replace('œ','oe').replace('æ','ae').replace('’',' ').replace("'",' ')
               return re.sub(r'\s+',' ',re.sub(r'[^a-z0-9\s-]',' ',value).replace('-',' ')).strip()
