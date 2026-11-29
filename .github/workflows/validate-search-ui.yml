@@ -67,7 +67,8 @@ jobs:
           assert 'value="chouette"' not in html and 'id="query" type="search" value=""' in html
           assert 'numéro de psaume' in html.lower()
           assert 'value="psalm" checked' in html
-          for value in ('prayer','note','annex'): assert f'value="{value}" checked' not in html
+          assert 'value="annex" checked' in html
+          for value in ('prayer','note'): assert f'value="{value}" checked' not in html
           for needle in ('themesByRecord','function contextualVerses','Passage concerné','Autres thèmes dans ce psaume','Thèmes présents dans ce psaume','dialog-themes','data-related-theme','const importanceRank','function exactVerses','const highlighted','const textFragments','const literalIncludes','const literalTextMatch','const stripLeadingArticle','const themeQueryForms','const activateThemeMode','function navigateToTheme(theme)','unresolvedTheme:true','Aucun thème indexé ne correspond à cette recherche','function textualPsalmMatches','data-show-text-search','function resolveIndexedThemes(query)','if(resolvedThemes.length<=1){hideAmbiguity();return;}','alias?.themeIds?.length','const parsePsalmNumberQuery','function psalmNumberMatches(number)'):
               assert needle in search_js, needle
           assert '.theme-context' in css and '.compact-related' in css and '.search-hit' in css
