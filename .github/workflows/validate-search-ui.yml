@@ -85,13 +85,14 @@ jobs:
           assert 'literalIncludes(v.text,query)' in exact and 'highlighted(v.text)' in exact
           assert '<mark class="search-hit">' in js
           assert "const modeAwareText = value => state.mode==='exact' ? highlighted(value) : esc(value);" in js
-          assert "${modeAwareText(r.title" in js
+          assert '${esc(r.title)}' in js and '${modeAwareText(r.title' not in js
           assert "${modeAwareText(thematic.teaching||summary(r))}" in js
           assert "${modeAwareText(thematic.teaching||'')}" in js
           assert "${modeAwareText(summary(r))}" in js
           opened=js[js.index('function open(id,'):js.index('function activeText')]
-          assert '${modeAwareText(v.text)}' in opened
-          assert '${modeAwareText(r.attachedPrayer.text)}' in opened
+          assert "${scopedText(v.text,'psalm')}" in opened
+          assert "${scopedText(prayer.text,'prayer')}" in opened
+          assert 'data-reader-associated' in opened and 'allowed.has(kind)?esc(value):modeAwareText(value)' in opened
           assert "${modeAwareText(r.text||r.summary||'')}" in opened
           assert 'highlighted(v.text)' not in opened and 'highlighted(r.attachedPrayer.text)' not in opened
           assert "state.mode='themes'" in js and "state.mode='exact'" in js
