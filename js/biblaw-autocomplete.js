@@ -73,8 +73,8 @@
       // Only passed records, which must come from the browser's public catalog.
       const scope=category(record);
       const fragments=record.recordType==='psalm'?
-        [record.title,...(record.verses||[]).map(v=>v.text)]:
-        [record.title,record.text,record.summary];
+        (record.verses||[]).map(v=>v.text):
+        [record.text||record.summary];
       for(const fragment of fragments){
         for(const original of tokenize(fragment)){
           const key=norm(original);
