@@ -1015,7 +1015,7 @@
     const prayer=primaryPrayer?r:psalm?.attachedPrayer;
     const hasPrayer=Boolean(psalm&&prayer?.text);
     const allowed=fromSearch?selectedTypes():null;
-    const both=hasPrayer&&(!allowed||(allowed.has('psalm')&&allowed.has('prayer')));
+    const both=hasPrayer&&(allowed?(allowed.has('psalm')&&allowed.has('prayer')):!primaryPrayer);
     state.readerPair=hasPrayer?{psalm,prayer,primaryPrayer,inline:Boolean(allowed&&!both)}:null;
     state.readerPart=fromFAQ?'psalm':both?'both':primaryPrayer&&hasPrayer?'prayer':'psalm';
     const scopedText=(value,kind)=>allowed&&!allowed.has(kind)?esc(value):modeAwareText(value);
@@ -1035,7 +1035,7 @@
     document.querySelectorAll('[name=readerPart]').forEach(input=>{input.checked=input.value===state.readerPart;});
     $('readerExportStatus').hidden=true;
     $('downloadRecord').hidden=false;
-    if(psalm){
+    if(psalm&&(!primaryPrayer||hasPrayer)){
       const verses=(psalm.verses||[]).map(v=>`<div class="verse${targetVerses?.has(Number(v.number))?' faq-cited-verse':''}" data-verse="${esc(v.number)}"><div class="verse-number">${v.number}</div><div>${v.speakerId?`<span class="speaker">${esc(v.speakerId.replaceAll('-',' '))} · ${esc(v.speechRole||'')}</span>`:''}${scopedText(v.text,'psalm')}</div></div>`).join('');
       const themesBlock=`<section class="related-themes dialog-themes"><div class="context-label">Thèmes présents dans ce psaume</div>${themeTags(state.themesByRecord.get(psalm.id)||[])}</section>`;
       const prayerBlock=hasPrayer?`<section class="prayer-block"><h3>Prière ${esc(prayer.number)}</h3>${scopedText(prayer.text,'prayer')}</section>`:'';
