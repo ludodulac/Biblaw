@@ -60,7 +60,7 @@ jobs:
           engine_js=Path('js/theme-suggestion-engine.js').read_text(encoding='utf-8')
           search_js=js+'\n'+engine_js
           css=Path('css/biblaw.css').read_text(encoding='utf-8')
-          required=('query','searchButton','archangelFilter','ambiguityPanel','suggestionKicker','suggestionTitle','senseChoices','closeAmbiguity','results','resultCount','themeDirectory','indexPanel','recordDialog','dialogContent')
+          required=('query','searchButton','archangelFilter','ambiguityPanel','suggestionKicker','suggestionTitle','senseChoices','closeAmbiguity','results','resultCount','bibleThemesDirectory','bibleThemesLibrary','bibleThemesToggle','bibleThemeResults','bibleThemePsalmList','recordDialog','dialogContent')
           missing=[item for item in required if f'id="{item}"' not in html]
           assert not missing, f'missing DOM ids: {missing}'
           assert 'id="bookFilter"' not in html and 'bookFilter' not in js
@@ -102,7 +102,9 @@ jobs:
           assert 'theme.occurrenceCount||theme.occurrences?.length||0' in js and "theme.id?` · ${esc(theme.id)}`:''" not in js
           assert "const theme=state.themeById.get(btn.dataset.themeId);if(!theme)return;$('query').value=theme.label;search();" in js
           assert "navigateToTheme(state.themeById.get(b.dataset.relatedTheme))" in js
-          assert 'closeIndex();navigateToTheme(t)' in js
+          assert "$('bibleThemesToggle').onclick=openBibleThemes" in js
+          assert "$('bibleThemesDirectory').onclick=event=>" in js and 'if(theme)selectBibleTheme(theme)' in js
+          assert "$('bibleThemePsalmList').onclick=event=>" in js and 'open(button.dataset.bibleThemePsalm)' in js
           def norm(value):
               value=''.join(c for c in unicodedata.normalize('NFD', str(value or '')) if unicodedata.category(c)!='Mn').lower().replace('œ','oe').replace('æ','ae').replace('’',' ').replace("'",' ')
               return re.sub(r'\s+',' ',re.sub(r'[^a-z0-9\s-]',' ',value).replace('-',' ')).strip()
