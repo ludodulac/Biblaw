@@ -65,6 +65,8 @@ PUBLIC_FILES = (
     "js/validation.js",
     "data/browser-search-catalog.json",
     "data/annexes/textes.json",
+    "data/annexes/notes.json",
+    "data/annexes/themes-index.json",
     "data/anges-gabriel.json",
     "data/bread-public.json",
     "data/menora-editorial-draft.json",

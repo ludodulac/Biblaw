@@ -69,7 +69,8 @@ assert mode_aware in js
 
 # Shared result/document surfaces must respect the rendering mode: exact search highlights,
 # thematic search escapes normally instead of turning theme-label tokens into visual evidence.
-assert '${modeAwareText(r.title' in js
+assert '${esc(r.title)}' in js
+assert '${modeAwareText(r.title' not in js
 assert '${modeAwareText(thematic.teaching||summary(r))}' in js
 assert "${modeAwareText(thematic.teaching||'')}" in js
 assert '${modeAwareText(summary(r))}' in js
