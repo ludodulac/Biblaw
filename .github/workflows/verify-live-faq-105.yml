@@ -35,7 +35,7 @@ jobs:
                   return response.read().decode('utf-8')
           def check():
               html = fetch('')
-              assert 'id="faqSearch"' in html and 'js/biblaw-faq.js?v=102' in html, 'Public index is not the expected themed FAQ release'
+              assert 'id="faqSearch"' in html and 'js/biblaw-faq.js?v=105' in html, 'Public index is not the expected themed FAQ release'
               js = fetch('js/biblaw-faq.js')
               assert 'faq-099.json' in js and 'faq-099-routing.json' in js, 'Public FAQ loader not updated'
               paths = ['data/faq-public-085.json']
