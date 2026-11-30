@@ -696,7 +696,7 @@
       const title=r.title||(r.recordType==='master-prayer'?`Prière ${r.number}`:'Note associée');
       return `<article class="result-card result-card-compact${companion?.dualExactQueries?' result-card-dual-exact':''}">
         <button class="result-summary-toggle" type="button" data-open="${esc(r.id)}" aria-label="Lire ${esc(r.title||'ce texte')}">
-          <span class="result-identity"><span class="result-doc">${esc(label(r))}</span><span class="result-title">${esc(r.title)}</span><span class="result-meta">${esc(bookMeta||'Corpus structuré')}</span></span>
+          <span class="result-identity"><span class="result-doc">${esc(label(r))}</span><span class="result-title">${modeAwareText(r.title)}</span><span class="result-meta">${esc(bookMeta||'Corpus structuré')}</span></span>
           <span class="result-status"><strong class="score">${esc(status)}</strong><span class="result-chevron" aria-hidden="true">›</span></span>
         </button>
         <button class="result-more-toggle" type="button" data-toggle-result aria-expanded="false">Extrait et thèmes ⌄</button>
