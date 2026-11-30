@@ -34,7 +34,7 @@
   const highlighted = value => { const terms=queryTerms(); if(!terms.size)return esc(value); return String(value||'').split(/([\p{L}\p{N}œŒæÆ’'-]+)/gu).map(part=>terms.has(norm(part))?`<mark class="search-hit">${esc(part)}</mark>`:esc(part)).join(''); };
   const modeAwareText = value => state.mode==='exact' ? highlighted(value) : esc(value);
   const type = r => r.recordType === 'master-prayer' ? 'prayer' : r.recordType;
-  const textFragments = r => r.recordType === 'psalm' ? [r.title, ...(r.verses || []).map(v => v.text)].filter(Boolean) : [r.title, r.text, r.summary].filter(Boolean);
+  const textFragments = r => r.recordType === 'psalm' ? [...(r.verses || []).map(v => v.text)].filter(Boolean) : [r.text, r.summary].filter(Boolean);
   const literalIncludes = (value, query) => literalOccurrenceCount({id:'__temporary',_literal:value},query)>0;
   const literalOccurrenceCount = (r, query) => {
     const needle=norm(query); if(!needle)return 0;
@@ -696,7 +696,7 @@
       const title=r.title||(r.recordType==='master-prayer'?`Prière ${r.number}`:'Note associée');
       return `<article class="result-card result-card-compact${companion?.dualExactQueries?' result-card-dual-exact':''}">
         <button class="result-summary-toggle" type="button" data-open="${esc(r.id)}" aria-label="Lire ${esc(r.title||'ce texte')}">
-          <span class="result-identity"><span class="result-doc">${esc(label(r))}</span><span class="result-title">${modeAwareText(r.title)}</span><span class="result-meta">${esc(bookMeta||'Corpus structuré')}</span></span>
+          <span class="result-identity"><span class="result-doc">${esc(label(r))}</span><span class="result-title">${esc(r.title)}</span><span class="result-meta">${esc(bookMeta||'Corpus structuré')}</span></span>
           <span class="result-status"><strong class="score">${esc(status)}</strong><span class="result-chevron" aria-hidden="true">›</span></span>
         </button>
         <button class="result-more-toggle" type="button" data-toggle-result aria-expanded="false">Extrait et thèmes ⌄</button>
@@ -1011,7 +1011,7 @@
       'Note '+r.noteNumber+' · Livre '+r.bookNumber+' · Psaume '+r.psalmNumber:r.sourceKind==='annex'?
       r.documentTitle+' · Note '+r.noteNumber:'Note associée');
     const hasPrayer=r.recordType==='psalm'&&Boolean(r.attachedPrayer?.text);
-    state.readerPart=fromFAQ?'psalm':hasPrayer?'both':'psalm';
+    state.readerPart='psalm';
     $('faqReturnFromPsalm').hidden=!fromFAQ;
     $('faqReturnFromPsalm').textContent=document.body.classList.contains('view-animals')?'← Retour à l’animal':
       document.body.classList.contains('view-numbers')?'← Retour au nombre':
@@ -1032,7 +1032,7 @@
       const verses=(r.verses||[]).map(v=>`<div class="verse${targetVerses?.has(Number(v.number))?' faq-cited-verse':''}" data-verse="${esc(v.number)}"><div class="verse-number">${v.number}</div><div>${v.speakerId?`<span class="speaker">${esc(v.speakerId.replaceAll('-',' '))} · ${esc(v.speechRole||'')}</span>`:''}${modeAwareText(v.text)}</div></div>`).join('');
       const themesBlock=`<section class="related-themes dialog-themes"><div class="context-label">Thèmes présents dans ce psaume</div>${themeTags(state.themesByRecord.get(r.id)||[])}</section>`;
       const prayerBlock=hasPrayer?`<section class="prayer-block"><h3>Prière ${r.attachedPrayer.number}</h3>${modeAwareText(r.attachedPrayer.text)}</section>`:'';
-      state.readerHtml={psalm:verses+themesBlock,prayer:prayerBlock};
+      state.readerHtml={psalm:verses+themesBlock+(hasPrayer?`<button type="button" class="secondary" data-reader-link="${esc(r.attachedPrayer.id)}">Lire la prière associée</button>`:''),prayer:prayerBlock};
     }else if(r.recordType==='annex'){
       const source='<p class="notes-source-reference">Bible essénienne · introduction, page'+
         (r.source.printedPageStart===r.source.printedPageEnd?' ':'s ')+
@@ -1134,6 +1134,10 @@
   function renderReader(){
     const visible=state.readerPart, parts=state.readerHtml||{psalm:'',prayer:''};
     $('dialogContent').innerHTML=(visible!=='prayer'?parts.psalm:'')+(visible!=='psalm'?parts.prayer:'');
+    if(state.active?.recordType==='master-prayer' && state.recordById.has(state.active.appliesToPsalmId)){
+      const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent='Lire le psaume associé';button.dataset.readerLink=state.active.appliesToPsalmId;$('dialogContent').append(button);
+    }
+    $('dialogContent').querySelectorAll('[data-reader-link]').forEach(button=>button.onclick=()=>{ $('recordDialog').close();open(button.dataset.readerLink); });
     bindThemeLinks($('dialogContent'));
     $('dialogContent').scrollTop=0;
   }
