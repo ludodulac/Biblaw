@@ -11,7 +11,7 @@ try{
   const page=await context.newPage();
   const errors=[],faqRequests=[];
   page.on('pageerror',e=>errors.push(e.message));
-  page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
+  page.on('console',m=>{if(m.type()==='error')errors.push(m.text()+' @ '+m.location().url);});
   page.on('request',r=>{if(/\/data\/faq-[\w-]+\.json/.test(r.url()))faqRequests.push(r.url());});
   try{
    await page.goto(base,{waitUntil:'networkidle'});
