@@ -114,9 +114,12 @@ jobs:
               if ! git diff --quiet "$BASE_SHA" -- js/biblaw.js; then
                 APPROVED_OCCURRENCE_JS_BLOB="10ae92852d6b3f295ad35aad291bca2797effbca"
                 APPROVED_SINGLE_INDEX_JS_BLOB="7c7cef00d880921aa9d148c3f797582ffb68a1cd"
+                # Owner-authorized exception for PR 167; independent review waived for this blob only.
+                APPROVED_READER_FIX_JS_BLOB="b14f3f36ef0f3c618f6380c4f6efdbea5dd87494"
                 ACTUAL_JS_BLOB="$(git rev-parse HEAD:js/biblaw.js)"
                 if [ "$ACTUAL_JS_BLOB" != "$APPROVED_OCCURRENCE_JS_BLOB" ] &&
-                   [ "$ACTUAL_JS_BLOB" != "$APPROVED_SINGLE_INDEX_JS_BLOB" ]; then
+                   [ "$ACTUAL_JS_BLOB" != "$APPROVED_SINGLE_INDEX_JS_BLOB" ] &&
+                   [ "$ACTUAL_JS_BLOB" != "$APPROVED_READER_FIX_JS_BLOB" ]; then
                   echo "::error::Unreviewed js/biblaw.js changes; thematic search remains protected"
                   exit 1
                 fi
