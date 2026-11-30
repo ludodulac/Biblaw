@@ -31,12 +31,16 @@ try{
   try{
     await page.goto(url,{waitUntil:'domcontentloaded'});
     await page.locator('#notesLibraryToggle').click();
-    await page.locator('#notesArchiveCount').getByText(/280 notes/).waitFor({timeout:20000});
+    await page.locator('#notesArchiveCount').getByText(/282 notes/).waitFor({timeout:20000});
     await page.locator('.notes-archive-book').first().waitFor({timeout:15000});
-    assert.equal(await page.locator('.notes-archive-book').count(),41);
+    assert.equal(await page.locator('.notes-archive-book').count(),42);
     assert.equal(await page.locator('#notesAllToggle').getAttribute('aria-pressed'),'true');
     assert.deepEqual(heavy,[],'Notes archive should not load the 23 MB Psalm corpus');
     assert.equal(archive.length,1);
+    assert.equal(await page.locator('#notesArchiveBook option[value="annex"]').count(),1);
+    await page.locator('#notesArchiveBook').selectOption('annex');
+    assert.equal(await page.locator('.notes-archive-book [data-archived-note-id]').count(),2);
+    await page.locator('#notesArchiveBook').selectOption('');
     await page.locator('.notes-archive-book').first().locator('summary').click();
     const notes=page.locator('.notes-archive-book').first().locator('[data-archived-note-id]');
     assert.equal(await notes.count(),bookOne.length);
@@ -67,7 +71,7 @@ try{
     const current=await page.locator('#notesArchiveCount').innerText();
     assert.match(current,/trouvée/);
     await page.locator('#notesArchiveSearch').fill('');
-    assert.equal(await page.locator('.notes-archive-book').count(),41);
+    assert.equal(await page.locator('.notes-archive-book').count(),42);
     await page.locator('#notesArchiveBook').selectOption('17');
     assert.equal(await page.locator('.notes-archive-book').count(),1);
     assert.match(await page.locator('#notesArchiveCount').innerText(),/8 notes/);
@@ -82,11 +86,11 @@ try{
     assert.equal(await page.locator('#notesThemePicker').isVisible(),true);
     await page.locator('#notesLibraryClose').click();
     assert.equal(await page.locator('#notesArchivePanel').isVisible(),true);
-    assert.equal(await page.locator('.notes-archive-book').count(),41);
+    assert.equal(await page.locator('.notes-archive-book').count(),42);
     await page.locator('#notesLibraryClose').click();
     assert.equal(await page.locator('#notesLibrary').isVisible(),false);
     await page.locator('#notesLibraryToggle').click();
-    await page.locator('#notesArchiveCount').getByText(/280 notes/).waitFor();
+    await page.locator('#notesArchiveCount').getByText(/282 notes/).waitFor();
     assert.equal(archive.length,1,'Notes archive must remain cached during the visit');
     assert.deepEqual(errors,[]);
     console.log('NOTES_280_BROWSER_PASS '+width+'px: 280 texts/41 books, 269 clear warnings, '+
