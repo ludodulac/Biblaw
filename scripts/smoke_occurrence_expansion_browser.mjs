@@ -106,8 +106,8 @@ try {
   assert.equal(await page.locator('.result-card').count(),4, 'Four canonical Psalms numbered 105 expected');
 
   // Public source filters are now in the primary search (not in secondary tools).
-  assert.equal(await page.locator('#sourceScope [name=sourceType]').count(), 3,
-    'Psalm, prayer and note filters must stay available');
+  assert.deepEqual((await page.locator('#sourceScope [name=sourceType]').evaluateAll(nodes=>nodes.map(n=>n.value))).sort(), ['annex','note','prayer','psalm'],
+    'Psalm, prayer, note and annex filters must stay available');
   assert.equal(await page.locator('#sourceScope #archangelFilter').count(), 1,
     'Archangel filter must stay available');
 
