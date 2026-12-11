@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { readFile } from 'node:fs/promises';
 const { chromium, devices } = createRequire(import.meta.url)('playwright');
 const base = process.env.BIBLAW_SMOKE_URL || 'http://127.0.0.1:8761/';
 const browser = await chromium.launch({executablePath:process.env.CHROMIUM || undefined});
@@ -15,7 +16,10 @@ try {
     const errors = [];
     page.on('pageerror',e=>errors.push(String(e)));
     await page.goto(base,{waitUntil:'domcontentloaded'});
-    await page.getByRole('link',{name:'Les 22 Arcanas'}).click();
+    const entry = page.getByRole('link',{name:'Les 22 Arcanas'});
+    assert.equal(await entry.count(), 1);
+    assert.ok(await entry.evaluate(a => a.parentElement.matches('footer') && a === a.parentElement.lastElementChild));
+    await entry.click();
     await page.waitForURL(/arcanas\.html/);
     const buttons=page.locator('#nav button');
     assert.equal(await buttons.count(),23);
@@ -28,6 +32,8 @@ try {
     assert.equal(viewport.w,viewport.scrollW);
     assert.ok(geometry.every(r=>r.x>=0&&r.right<=viewport.w&&r.y>=0&&r.bottom<=viewport.h&&r.width>=24&&r.height>=(height>450?44:32)));
     assert.equal(await page.locator('#details').isVisible(),false);
+    assert.equal(await page.getByRole('link',{name:/YouTube/i}).count(),0);
+    assert.ok(await page.locator('#nav').evaluate(nav => nav.previousElementSibling.id === 'psalm' && getComputedStyle(nav).position === 'sticky'));
     const ids = new Set();
     const refs = [];
     for(let i=0;i<23;i++){
@@ -37,7 +43,7 @@ try {
       const v=new URL(await page.locator('#video').getAttribute('src'));
       const id=v.pathname.slice('/embed/'.length);
       assert.match(id,/^[\w-]{11}$/);assert.equal(v.hostname,'www.youtube-nocookie.com');
-      assert.equal(await page.locator('#external').getAttribute('href'),'https://youtu.be/'+id);
+      assert.ok(await buttons.evaluateAll(list => list.every(b => b.getBoundingClientRect().bottom <= innerHeight+1)));
       ids.add(id);
       const expected=i?[['38',known[i-1]]]:[['18',114],['22',157]];
       const links=page.locator('#psalm a');
@@ -45,6 +51,9 @@ try {
       for(const [j,[book,num]] of expected.entries()){
         const href=await links.nth(j).getAttribute('href');
         assert.equal(href,'index.html?psaume=book-'+book+'-psalm-'+num);
+        const file = 'book-'+book.padStart(2,'0')+'/psalm-'+String(num).padStart(3,'0')+'.json';
+        const source = JSON.parse(await readFile(new URL('../data/corpus/books/'+file,import.meta.url),'utf8'));
+        assert.equal(await links.nth(j).innerText(), 'Gabriel · Psaume '+num+' : '+source.title.replace('L’A rchange','l’Archange').replace(/ ’/g,'’'));
         refs.push({i,j,num,href});
       }
       if(i){
@@ -70,6 +79,15 @@ try {
         assert.equal(await buttons.nth(i).getAttribute('aria-pressed'),'true');
       }
     }
+    await buttons.first()[mobile?'tap':'click']();
+    // At the end of scroll, including landscape, there must never be a
+    // blank spacer between the last link and the nav.
+    const spacing = await page.locator('#content').evaluate(main => {
+      main.scrollTop = main.scrollHeight;
+      return document.querySelector('#nav').getBoundingClientRect().top -
+        document.querySelector('#psalm a:last-child').getBoundingClientRect().bottom;
+    });
+    assert.ok(Math.abs(spacing) <= 8,'Last link and nav gap: '+spacing);
     if(process.env.BIBLAW_SCREENSHOT && width===393) await page.screenshot({path:process.env.BIBLAW_SCREENSHOT});
     assert.deepEqual(errors,[]);
     console.log(`${width}×${height}: 23 boutons/vidéos, 3 lignes, 24 liens`);
