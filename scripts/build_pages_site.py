@@ -27,6 +27,7 @@ OUT = ROOT / "_site"
 PUBLIC_FILES = (
     ".nojekyll",
     "index.html",
+    "arcanas.html",
     "validation.html",
     "Bible essénienne (classée par livres).pdf",
     "css/biblaw.css",
