@@ -27,7 +27,12 @@ try {
       const r=b.getBoundingClientRect();
       return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height};
     }));
-    assert.equal(new Set(geometry.map(r=>r.y)).size,3);
+    assert.equal(new Set(geometry.map(r=>r.y)).size,5);
+    assert.deepEqual(await page.locator('#nav .line').evaluateAll(rows =>
+      rows.map(row => Array.from(row.querySelectorAll('button'), b => b.textContent))), [
+      ['Intro'], ['1','2','3','4','5','6','7'], ['8','9','10','11','12','13','14'],
+      ['15','16','17','18','19','20','21'], ['22'],
+    ]);
     const viewport = await page.evaluate(()=>({w:innerWidth,h:innerHeight,scrollW:document.documentElement.scrollWidth}));
     assert.equal(viewport.w,viewport.scrollW);
     assert.ok(geometry.every(r=>r.x>=0&&r.right<=viewport.w&&r.y>=0&&r.bottom<=viewport.h&&r.width>=24&&r.height>=(height>450?44:32)));
@@ -90,7 +95,7 @@ try {
     assert.ok(Math.abs(spacing) <= 8,'Last link and nav gap: '+spacing);
     if(process.env.BIBLAW_SCREENSHOT && width===393) await page.screenshot({path:process.env.BIBLAW_SCREENSHOT});
     assert.deepEqual(errors,[]);
-    console.log(`${width}×${height}: 23 boutons/vidéos, 3 lignes, 24 liens`);
+    console.log(`${width}×${height}: 23 boutons/vidéos, 5 lignes (Intro, 3×7, puis 22), 24 liens`);
     await context.close();
   }
 } finally { await browser.close(); }
