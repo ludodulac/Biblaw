@@ -9,9 +9,6 @@ try {
   for (const [width,height] of [[320,568],[393,720],[720,393],[1366,768]]) {
     const mobile = width !== 1366;
     const context = await browser.newContext({ ...(mobile ? devices['Pixel 7'] : {}), viewport:{width,height} });
-    // External playback is separately checked against YouTube. Keep the
-    // renderer tests deterministic and separate from any third-party outage.
-    await context.route('https://www.youtube-nocookie.com/**',r=>r.fulfill({body:'<!doctype html><title>YouTube test stand-in</title>'}));
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror',e=>errors.push(String(e)));
@@ -48,17 +45,33 @@ try {
     assert.equal(await page.locator('#details').isVisible(),false);
     assert.equal(await page.getByRole('link',{name:/YouTube/i}).count(),0);
     assert.ok(await page.locator('#nav').evaluate(nav => nav.previousElementSibling.id === 'psalm' && getComputedStyle(nav).position === 'sticky'));
-    const ids = new Set();
+    const images = new Set();
+    assert.equal(await page.locator('iframe').count(),0);
     const refs = [];
     for(let i=0;i<23;i++){
       await buttons.nth(i)[mobile?'tap':'click']();
       assert.equal(await buttons.nth(i).getAttribute('aria-pressed'),'true');
       assert.equal(await page.locator('#nav button[aria-pressed=true]').count(),1);
-      const v=new URL(await page.locator('#video').getAttribute('src'));
-      const id=v.pathname.slice('/embed/'.length);
-      assert.match(id,/^[\w-]{11}$/);assert.equal(v.hostname,'www.youtube-nocookie.com');
-      assert.ok(await buttons.evaluateAll(list => list.every(b => b.getBoundingClientRect().bottom <= innerHeight+1)));
-      ids.add(id);
+      const cards = page.locator('#arcana-carousel article');
+      const count = await cards.count();
+      assert.ok(i ? count >= 4 : count === 5);
+      assert.equal(await page.locator('#arcana-count').textContent(), `1 / ${count}`);
+      assert.ok(await cards.evaluateAll(items => items.every(card => card.querySelector('p')?.textContent.trim())));
+      const art = cards.locator('img');
+      if (i) {
+        const paths = await art.evaluateAll(img => img.map(x=>x.getAttribute('src')));
+        assert.equal(paths.length, i === 2 ? count - 1 : count - (await cards.locator('span').allTextContents()).filter(x => x.startsWith('Suite')).length);
+        await art.evaluateAll(img => Promise.all(img.map(el => {el.loading = 'eager'; return el.decode();})));
+        paths.forEach(href=>images.add(href));
+      } else {
+        assert.equal(await art.count(),0);
+      }
+      if(i===2) {
+        await page.locator('#arcana-next').click();
+        await page.waitForFunction(() => document.getElementById('arcana-count').textContent === '2 / 4');
+        assert.equal(await cards.nth(1).locator('img').count(),0);
+        await page.locator('#arcana-prev').click();
+      }
       const expected=i?[['38',known[i-1]]]:[['18',114],['22',157]];
       const links=page.locator('#psalm a');
       assert.equal(await links.count(),expected.length);
@@ -72,12 +85,11 @@ try {
       }
       if(i){
         assert.equal(await page.locator('#details').isVisible(),true);
-        assert.ok((await page.locator('#movement').textContent()).trim().length>20);
         assert.ok((await page.locator('#mantra').textContent()).trim().length>20);
         assert.match(page.url(),new RegExp('#commandement-'+i+'$'));
       }
     }
-    assert.equal(ids.size,23);
+    assert.equal(images.size,155);
     await page.reload({waitUntil:'domcontentloaded'});
     assert.equal(await buttons.nth(22).getAttribute('aria-pressed'),'true');
     if(width===393){
@@ -104,7 +116,7 @@ try {
     assert.ok(Math.abs(spacing) <= 8,'Last link and nav gap: '+spacing);
     if(process.env.BIBLAW_SCREENSHOT && width===393) await page.screenshot({path:process.env.BIBLAW_SCREENSHOT});
     assert.deepEqual(errors,[]);
-    console.log(`${width}×${height}: 23 boutons/vidéos, 5 lignes (Intro, 3×7, puis 22), 24 liens`);
+    console.log(`${width}×${height}: 23 boutons, carrousel et, 5 lignes (Intro, 3×7, puis 22), 24 liens`);
     await context.close();
   }
 } finally { await browser.close(); }

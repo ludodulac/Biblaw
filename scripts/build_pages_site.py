@@ -24,10 +24,19 @@ from build_magic_public import generate as generate_public_magic
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "_site"
 
+# Reviewed Arcana plates; keep unrelated art and source PDFs outside Pages.
+ARCANA_PLATES = tuple(
+    str(path.relative_to(ROOT))
+    for path in sorted((ROOT / 'art').glob('arcana-*.webp'))
+    if len(path.stem) == 12 and path.stem[7:9].isdigit() and path.stem[9] == '-' and path.stem[10:12].isdigit()
+)
+assert len(ARCANA_PLATES) == 155
+
 PUBLIC_FILES = (
     ".nojekyll",
     "index.html",
     "arcanas.html",
+    *ARCANA_PLATES,
     "validation.html",
     "Bible essénienne (classée par livres).pdf",
     "css/biblaw.css",
