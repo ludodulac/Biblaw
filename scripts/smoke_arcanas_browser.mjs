@@ -57,10 +57,20 @@ try {
       assert.ok(i ? count >= 4 : count === 5);
       assert.equal(await page.locator('#arcana-count').textContent(), `1 / ${count}`);
       assert.ok(await cards.evaluateAll(items => items.every(card => card.querySelector('p')?.textContent.trim())));
+      assert.ok(await page.locator('#heading').evaluate(h => h.nextElementSibling?.contains(document.getElementById('arcana-carousel')) && !!h.nextElementSibling?.nextElementSibling?.querySelector('#mantra')));
+      const labels = await cards.locator('.arcana-label').allTextContents();
+      assert.ok(await cards.evaluateAll(items => items.every(card => card.firstElementChild?.matches('.arcana-label') && !card.innerText.match(/\\bp\\. \\d+/))));
+      if(i) {
+        assert.ok((await page.locator('#heading').textContent()).startsWith(i + '. '));
+        assert.deepEqual(labels.slice(0,2),['Premier mouvement','Deuxième mouvement']);
+        if(i===1) assert.equal(await page.locator('#heading').textContent(),'1. Tu ne tueras pas la vie.');
+      } else {
+        assert.deepEqual(labels,Array(5).fill('Introduction'));
+      }
       const art = cards.locator('img');
       if (i) {
         const paths = await art.evaluateAll(img => img.map(x=>x.getAttribute('src')));
-        assert.equal(paths.length, i === 2 ? count - 1 : count - (await cards.locator('span').allTextContents()).filter(x => x.startsWith('Suite')).length);
+        assert.equal(paths.length, i === 2 ? count - 1 : count - (await cards.locator('.arcana-label').allTextContents()).filter(x => x === 'Répétition').length);
         await art.evaluateAll(img => Promise.all(img.map(el => {el.loading = 'eager'; return el.decode();})));
         paths.forEach(href=>images.add(href));
       } else {
