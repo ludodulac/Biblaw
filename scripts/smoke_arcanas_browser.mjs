@@ -18,7 +18,7 @@ try {
     await page.goto(base,{waitUntil:'domcontentloaded'});
     const entry = page.getByRole('link',{name:'Les 22 Arcanas'});
     assert.equal(await entry.count(), 1);
-    assert.ok(await entry.evaluate(a => a.parentElement.matches('footer') && a === a.parentElement.lastElementChild));
+    assert.ok(await entry.evaluate(a => a.parentElement.matches('footer') && a.nextElementSibling?.id === 'donateDetails' && a.nextElementSibling === a.parentElement.lastElementChild));
     await entry.click();
     await page.waitForURL(/arcanas\.html/);
     const buttons=page.locator('#nav button');
