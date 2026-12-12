@@ -30,8 +30,8 @@ try {
     assert.equal(new Set(geometry.map(r=>r.y)).size,5);
     assert.deepEqual(await page.locator('#nav .line').evaluateAll(rows =>
       rows.map(row => Array.from(row.querySelectorAll('button'), b => b.textContent))), [
-      ['Intro'], ['1','2','3','4','5','6','7'], ['8','9','10','11','12','13','14'],
-      ['15','16','17','18','19','20','21'], ['22'],
+      ['Intro'], ['1er','2e','3e','4e','5e','6e','7e'], ['8e','9e','10e','11e','12e','13e','14e'],
+      ['15e','16e','17e','18e','19e','20e','21e'], ['22e'],
     ]);
     const viewport = await page.evaluate(()=>({w:innerWidth,h:innerHeight,scrollW:document.documentElement.scrollWidth}));
     assert.equal(viewport.w,viewport.scrollW);
