@@ -33,6 +33,15 @@ try {
       ['Intro'], ['1er','2e','3e','4e','5e','6e','7e'], ['8e','9e','10e','11e','12e','13e','14e'],
       ['15e','16e','17e','18e','19e','20e','21e'], ['22e'],
     ]);
+    const rainbow = ['rgb(199, 46, 56)','rgb(220, 106, 32)','rgb(182, 138, 4)','rgb(49, 128, 77)','rgb(40, 120, 180)','rgb(75, 74, 160)','rgb(132, 62, 176)'];
+    assert.equal(await buttons.first().evaluate(b => getComputedStyle(b,'::before').content), 'none');
+    const circles = await buttons.evaluateAll(list => list.slice(1).map(b => {
+      const ring = getComputedStyle(b,'::before');
+      return {color:ring.borderTopColor,shape:ring.borderTopLeftRadius,ratio:ring.aspectRatio,
+        width:parseFloat(ring.width),height:parseFloat(ring.height),fill:ring.backgroundColor};
+    }));
+    assert.deepEqual(circles.map(c=>c.color), [...rainbow,...rainbow,...rainbow,'rgb(255, 255, 255)']);
+    assert.ok(circles.every(c=>c.shape==='50%'&&c.ratio==='1 / 1'&&c.width===c.height&&c.width>=28&&c.fill==='rgb(255, 255, 255)'));
     const viewport = await page.evaluate(()=>({w:innerWidth,h:innerHeight,scrollW:document.documentElement.scrollWidth}));
     assert.equal(viewport.w,viewport.scrollW);
     assert.ok(geometry.every(r=>r.x>=0&&r.right<=viewport.w&&r.y>=0&&r.bottom<=viewport.h&&r.width>=24&&r.height>=(height>450?44:32)));
