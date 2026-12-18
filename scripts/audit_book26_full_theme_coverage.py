@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Sentinelle permanente : 26 psaumes de Gabriel, 846 versets JSON, 312+207 liens."""
 from pathlib import Path
+from collections import Counter
+from normalize_pdf_word_spacing import normalize_document, THEMATIC_FIELDS
 import json
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -11,7 +13,11 @@ HISTORICAL, ADDED, VERSES = 312, 207, 846
 
 
 def load(path):
-    return json.loads(path.read_text(encoding="utf-8"))
+    document = json.loads(path.read_text(encoding="utf-8"))
+    # Preserve the frozen audit on disk; compare against its reviewed spacing correction only.
+    if path.parent.name == "audits":
+        return normalize_document(document, Counter(), THEMATIC_FIELDS)
+    return document
 
 
 def main() -> None:

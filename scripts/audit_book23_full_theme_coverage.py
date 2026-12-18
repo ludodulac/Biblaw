@@ -2,6 +2,8 @@
 """Sentinelle du livre 23 : 26 psaumes, 866 versets, 333+239 relations."""
 import json
 from pathlib import Path
+from collections import Counter
+from normalize_pdf_word_spacing import normalize_document, THEMATIC_FIELDS
 
 ROOT = Path(__file__).resolve().parents[1]
 INDEX = ROOT / "data/thematic-index"
@@ -11,7 +13,11 @@ HISTORICAL, ADDED, VERSES = 333, 239, 866
 
 
 def load(path):
-    return json.loads(path.read_text(encoding="utf-8"))
+    document = json.loads(path.read_text(encoding="utf-8"))
+    # Preserve the frozen audit on disk; compare against its reviewed spacing correction only.
+    if path.parent.name == "audits":
+        return normalize_document(document, Counter(), THEMATIC_FIELDS)
+    return document
 
 
 def main():
