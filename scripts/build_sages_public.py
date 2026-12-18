@@ -14,7 +14,7 @@ ARCHANGELS = {'michael': 'Michaël', 'raphael': 'Raphaël', 'gabriel': 'Gabriel'
 GROUPS = (
     ('Cercle des sages', re.compile(r'\bcercle\s+des\s+sages\b')),
     ('Sagesse', re.compile(r'\bsagesse\b')),
-    ('Sage', re.compile(r'\bsage\b')),
+    ('Sage(s)', re.compile(r'\bsages?\b')),
 )
 
 
@@ -43,7 +43,7 @@ PAGE_START = '''<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffffff">
-  <title>Au cercle des sages — Biblaw</title>
+  <title>Cercle des sages — Biblaw</title>
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; background: #fff; color: #292722; font: 16px/1.5 Inter, system-ui, sans-serif; }
@@ -54,17 +54,20 @@ PAGE_START = '''<!doctype html>
     section + section { margin-top: 2rem; }
     h2 { font: 650 1.4rem/1.3 Georgia, serif; margin: 0 0 .5rem; color: #32281d; }
     ul { list-style: none; margin: 0; padding: 0; }
-    li { border-bottom: 1px solid #eee8df; }
+    li { border-bottom: 1px solid #eee8df; min-height: 44px; padding: .6rem 0; overflow-wrap: anywhere; }
     a { color: #80571f; text-decoration: underline; text-underline-offset: .15em; }
-    li a { display: block; min-height: 44px; padding: .6rem 0; overflow-wrap: anywhere; }
-    li a:hover { color: #4a3212; background: #fffaf3; }
+    li a.reference { display: inline; touch-action: pan-y; }
+    li a:hover { color: #4a3212; }
     a:focus-visible { outline: 2px solid #80571f; outline-offset: 3px; }
     .reference { white-space: nowrap; font-weight: 650; }
+    .occurrences { color: #6b6256; font-size: .9em; white-space: nowrap; }
+    .intro { margin: 0 0 1.4rem; }
   </style>
 </head>
 <body>
-  <header><a href="index.html">← Biblaw</a><h1>Au cercle des sages</h1></header>
+  <header><a href="index.html">← Biblaw</a><h1>Cercle des sages</h1></header>
   <main>
+    <p class="intro">Les psaumes ci-dessous sont classés par ordre d’occurrence des termes « cercle des sages », « sagesse » et « sage(s) ».</p>
 '''
 
 
@@ -72,12 +75,13 @@ def render(groups: list[tuple[str, list[tuple[int, dict]]]]) -> str:
     lines = [PAGE_START.rstrip()]
     for label, matches in groups:
         lines.extend([f'    <section><h2>{escape(label)}</h2>', '      <ul>'])
-        for _, record in matches:
+        for count, record in matches:
             record_id = record['id']
             if not re.fullmatch(r'book-\d{2}-psalm-\d{3}', record_id):
                 raise ValueError(f'Invalid reader link: {record_id}')
-            reference = f"{ARCHANGELS[record['archangel']]} {record['number']}"
-            lines.append(f'        <li><a href="index.html?psaume={record_id}"><span class="reference">{escape(reference)}</span> — {escape(record["title"])}</a></li>')
+            reference = f"{ARCHANGELS[record['archangel']]} psaume {record['number']}"
+            occurrence_label = f"{count} occurrence" + ("s" if count != 1 else "")
+            lines.append(f'        <li><a class="reference" href="index.html?psaume={record_id}">{escape(reference)}</a> — <span class="psalm-title">{escape(record["title"])}</span> <span class="occurrences">({occurrence_label})</span></li>')
         lines.append('      </ul>')
         if not matches:
             lines.append('      <p>Aucun psaume ne contient ce terme.</p>')

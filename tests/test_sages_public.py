@@ -23,14 +23,19 @@ class SagesTest(unittest.TestCase):
         groups = dict(concordance(records))
         self.assertEqual([(n, r['number']) for n, r in groups['Cercle des sages']], [(2, 2)])
         self.assertEqual([(n, r['number']) for n, r in groups['Sagesse']], [(3, 9), (2, 1)])
-        self.assertEqual([(n, r['number']) for n, r in groups['Sage']], [(2, 9), (1, 1), (1, 2)])
+        self.assertEqual([(n, r['number']) for n, r in groups['Sage(s)']], [(3, 2), (2, 3), (2, 4), (2, 9), (1, 1)])
 
     def test_render_preserves_title_and_exact_record_link(self):
         page = render(concordance([psalm(64, 'Sagesse & sage <ici>', book=18)]))
         self.assertEqual(page.count('<h2>'), 3)
         self.assertLess(page.index('<h2>Cercle des sages</h2>'), page.index('<h2>Sagesse</h2>'))
         self.assertIn('index.html?psaume=book-18-psalm-064', page)
-        self.assertIn('Raphaël 64</span> — Sagesse &amp; sage &lt;ici&gt;', page)
+        self.assertIn('Raphaël psaume 64</a> — <span class="psalm-title">Sagesse &amp; sage &lt;ici&gt;</span> <span class="occurrences">(1 occurrence)</span>', page)
+        self.assertIn('« cercle des sages », « sagesse » et « sage(s) »', page)
+        self.assertIn('<h2>Sage(s)</h2>', page)
+        self.assertNotIn('Sagesse &amp; sage &lt;ici&gt;</a>', page)
+        repeated = render(concordance([psalm(64, 'Sage et sages', 'Un sage.', book=18)]))
+        self.assertIn('<span class="occurrences">(3 occurrences)</span>', repeated)
         self.assertEqual(page.count('index.html?psaume='), 2)
 
 

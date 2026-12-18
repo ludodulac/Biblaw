@@ -236,7 +236,7 @@ def main() -> None:
     assert (OUT / "js" / "biblaw-menora.js").is_file(), "Menora script missing from deployed site"
     assert (OUT / "data" / "menora-editorial-draft.json").is_file(), "Menora directory missing from deployed site"
     public_html = (OUT / "index.html").read_text(encoding="utf-8")
-    assert 'href="arcanas.html">Les 22 Arcanas</a>\n  <a class="popular-questions-toggle arcanas-footer-link" href="cercle-des-sages.html">Au cercle des sages</a>' in public_html, "Circle of the Sages button must follow Arcanas"
+    assert 'href="arcanas.html">Les 22 Arcanas</a>\n  <a class="popular-questions-toggle arcanas-footer-link" href="cercle-des-sages.html">Cercle des sages</a>' in public_html, "Circle of the Sages button must follow Arcanas"
     assert (OUT / "cercle-des-sages.html").is_file(), "Circle of the Sages page missing from deployed site"
     assert 'id="donateDetails"' in public_html, "Donations menu missing from deployed HTML"
     assert 'biblaw-donations.css' in public_html, "Donations stylesheet must be linked in deployed HTML"
