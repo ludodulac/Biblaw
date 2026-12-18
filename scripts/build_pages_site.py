@@ -20,6 +20,7 @@ from build_nature_public import generate as generate_public_nature
 from build_contrary_public import generate as generate_public_contrary
 from build_angels_public import generate as generate_public_angels
 from build_magic_public import generate as generate_public_magic
+from build_sages_public import generate as generate_public_sages
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "_site"
@@ -201,6 +202,10 @@ def main() -> None:
     assert magic_stats["psalms"] == 1158 and magic_stats["parts"] >= 9
     assert magic_stats["curatedVerses"] >= 130 and magic_stats["lexicalVerses"] >= 150
 
+    # Generate the three literal, occurrence-ranked lists from the canonical Psalms.
+    sages_stats = generate_public_sages(OUT / "cercle-des-sages.html")
+    assert sages_stats["psalms"] == 1158
+
     # Annexes are append-only numbered sections. Check source before publication.
     annex = json.loads((OUT / "data" / "annexes" / "textes.json").read_text(encoding="utf-8"))
     annex_records = annex.get("records", [])
@@ -211,7 +216,7 @@ def main() -> None:
                r.get("validation", {}).get("status") == "transcribed-needs-review"
                for r in annex_records)
     staged = sorted(str(path.relative_to(OUT)) for path in OUT.rglob("*") if path.is_file())
-    assert staged == sorted((*PUBLIC_FILES, "data/notes-extracted-public.json", "data/animals-public.json", "data/numbers-public.json", "data/masters-public.json", "data/objects-public.json", "data/nature-public.json", "data/contrary-public.json", "data/angels-public.json", "data/magic-public.json")), (
+    assert staged == sorted((*PUBLIC_FILES, "data/notes-extracted-public.json", "data/animals-public.json", "data/numbers-public.json", "data/masters-public.json", "data/objects-public.json", "data/nature-public.json", "data/contrary-public.json", "data/angels-public.json", "data/magic-public.json", "cercle-des-sages.html")), (
         "Pages staging contains a file outside the explicit allow-list"
     )
     # The donation menu is part of the public UI. Its CSS and JS must always be deployed.
@@ -231,6 +236,8 @@ def main() -> None:
     assert (OUT / "js" / "biblaw-menora.js").is_file(), "Menora script missing from deployed site"
     assert (OUT / "data" / "menora-editorial-draft.json").is_file(), "Menora directory missing from deployed site"
     public_html = (OUT / "index.html").read_text(encoding="utf-8")
+    assert 'href="arcanas.html">Les 22 Arcanas</a>\n  <a class="popular-questions-toggle arcanas-footer-link" href="cercle-des-sages.html">Au cercle des sages</a>' in public_html, "Circle of the Sages button must follow Arcanas"
+    assert (OUT / "cercle-des-sages.html").is_file(), "Circle of the Sages page missing from deployed site"
     assert 'id="donateDetails"' in public_html, "Donations menu missing from deployed HTML"
     assert 'biblaw-donations.css' in public_html, "Donations stylesheet must be linked in deployed HTML"
     assert 'biblaw-donations.js' in public_html, "Donations script must be linked in deployed HTML"

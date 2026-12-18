@@ -1,0 +1,38 @@
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from build_sages_public import concordance, render
+
+
+def psalm(number, title, *verses, book=1):
+    return {'id': f'book-{book:02}-psalm-{number:03}', 'book': {'number': book},
+            'number': number, 'archangel': 'raphael', 'title': title,
+            'verses': [{'text': verse} for verse in verses],
+            'attachedPrayer': {'text': 'cercle des sages sagesse sage'}}
+
+
+class SagesTest(unittest.TestCase):
+    def test_literal_ranking_and_boundaries(self):
+        records = [psalm(9, 'Sagesse', 'SAGESSE et sagesse. Le sage sage.'),
+                   psalm(2, 'Le cercle des sages', 'Cercle\n des sages et sage.'),
+                   psalm(1, 'Le sage', 'sagesse, sagesse.'),
+                   psalm(3, 'Passage et sages', 'message, sages, sagement, ressagesse'),
+                   psalm(4, 'Cercle', 'des sages', 'des sages. Le cercle est ici.')]
+        groups = dict(concordance(records))
+        self.assertEqual([(n, r['number']) for n, r in groups['Cercle des sages']], [(2, 2)])
+        self.assertEqual([(n, r['number']) for n, r in groups['Sagesse']], [(3, 9), (2, 1)])
+        self.assertEqual([(n, r['number']) for n, r in groups['Sage']], [(2, 9), (1, 1), (1, 2)])
+
+    def test_render_preserves_title_and_exact_record_link(self):
+        page = render(concordance([psalm(64, 'Sagesse & sage <ici>', book=18)]))
+        self.assertEqual(page.count('<h2>'), 3)
+        self.assertLess(page.index('<h2>Cercle des sages</h2>'), page.index('<h2>Sagesse</h2>'))
+        self.assertIn('index.html?psaume=book-18-psalm-064', page)
+        self.assertIn('Raphaël 64</span> — Sagesse &amp; sage &lt;ici&gt;', page)
+        self.assertEqual(page.count('index.html?psaume='), 2)
+
+
+if __name__ == '__main__':
+    unittest.main()
