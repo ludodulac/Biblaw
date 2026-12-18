@@ -39,5 +39,28 @@ class SagesTest(unittest.TestCase):
         self.assertEqual(page.count('index.html?psaume='), 2)
 
 
+    def test_sagesse_preview_matches_circle_size_and_preserves_every_link(self):
+        records = [psalm(n, 'Cercle des sages' if n <= 3 else 'Sage',
+                         'sagesse ' * (10 - n)) for n in range(1, 9)]
+        page = render(concordance(records))
+        circle, rest = page.split('<h2>Sagesse</h2>', 1)
+        sagesse, sage = rest.split('<h2>Sage(s)</h2>', 1)
+        preview, folded = sagesse.split('<details class="more-results">', 1)
+        self.assertEqual(circle.count('<li>'), 3)
+        self.assertEqual(preview.count('<li>'), 3)
+        self.assertEqual(folded.count('<li>'), 5)
+        self.assertIn('Voir tout', folded)
+        self.assertIn('Voir moins', folded)
+        self.assertNotIn('<details', sage)
+        self.assertEqual(sage.count('<li>'), 8)
+        self.assertEqual(page.count('index.html?psaume='), 19)
+        self.assertLess(folded.index('psalm-004'), folded.index('psalm-008'))
+        self.assertNotIn('<details open', sagesse)
+
+    def test_no_expander_when_sagesse_fits_preview(self):
+        page = render(concordance([psalm(1, 'Cercle des sages', 'sagesse')]))
+        self.assertNotIn('<details', page)
+
+
 if __name__ == '__main__':
     unittest.main()

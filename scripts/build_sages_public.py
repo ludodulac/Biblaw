@@ -62,6 +62,14 @@ PAGE_START = '''<!doctype html>
     .reference { white-space: nowrap; font-weight: 650; }
     .occurrences { color: #6b6256; font-size: .9em; white-space: nowrap; }
     .intro { margin: 0 0 1.4rem; }
+    details.more-results > summary {
+      cursor: pointer; touch-action: pan-y; color: #80571f; font-weight: 650;
+      padding: .8rem 0; min-height: 44px; background: #fff;
+    }
+    details.more-results > summary:focus-visible { outline: 2px solid #80571f; outline-offset: 3px; }
+    details.more-results[open] > summary { position: sticky; top: 0; z-index: 1; border-bottom: 1px solid #e7dfd2; }
+    details.more-results:not([open]) .collapse-label,
+    details.more-results[open] .expand-label { display: none; }
   </style>
 </head>
 <body>
@@ -71,18 +79,34 @@ PAGE_START = '''<!doctype html>
 '''
 
 
+def render_list(matches: list[tuple[int, dict]]) -> list[str]:
+    lines = ['      <ul>']
+    for count, record in matches:
+        record_id = record['id']
+        if not re.fullmatch(r'book-\d{2}-psalm-\d{3}', record_id):
+            raise ValueError(f'Invalid reader link: {record_id}')
+        reference = f"{ARCHANGELS[record['archangel']]} psaume {record['number']}"
+        occurrence_label = f"{count} occurrence" + ("s" if count != 1 else "")
+        lines.append(f'        <li><a class="reference" href="index.html?psaume={record_id}">{escape(reference)}</a> — <span class="psalm-title">{escape(record["title"])}</span> <span class="occurrences">({occurrence_label})</span></li>')
+    lines.append('      </ul>')
+    return lines
+
+
 def render(groups: list[tuple[str, list[tuple[int, dict]]]]) -> str:
     lines = [PAGE_START.rstrip()]
+    preview_limit = max(1, len(dict(groups).get('Cercle des sages', [])))
     for label, matches in groups:
-        lines.extend([f'    <section><h2>{escape(label)}</h2>', '      <ul>'])
-        for count, record in matches:
-            record_id = record['id']
-            if not re.fullmatch(r'book-\d{2}-psalm-\d{3}', record_id):
-                raise ValueError(f'Invalid reader link: {record_id}')
-            reference = f"{ARCHANGELS[record['archangel']]} psaume {record['number']}"
-            occurrence_label = f"{count} occurrence" + ("s" if count != 1 else "")
-            lines.append(f'        <li><a class="reference" href="index.html?psaume={record_id}">{escape(reference)}</a> — <span class="psalm-title">{escape(record["title"])}</span> <span class="occurrences">({occurrence_label})</span></li>')
-        lines.append('      </ul>')
+        lines.append(f'    <section><h2>{escape(label)}</h2>')
+        if label == 'Sagesse' and len(matches) > preview_limit:
+            lines.extend(render_list(matches[:preview_limit]))
+            lines.extend([
+                '      <details class="more-results">',
+                '        <summary><span class="expand-label">Voir tout</span><span class="collapse-label">Voir moins</span></summary>',
+            ])
+            lines.extend(render_list(matches[preview_limit:]))
+            lines.append('      </details>')
+        else:
+            lines.extend(render_list(matches))
         if not matches:
             lines.append('      <p>Aucun psaume ne contient ce terme.</p>')
         lines.append('    </section>')
