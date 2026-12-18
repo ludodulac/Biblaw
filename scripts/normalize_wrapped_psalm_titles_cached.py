@@ -10,13 +10,19 @@ from __future__ import annotations
 import json, os, re, subprocess
 from functools import lru_cache
 from pathlib import Path
+
+# Repair the reviewed PDF glyph spacing without changing the source wording.
+try:
+    from normalize_pdf_word_spacing import normalize_text
+except ModuleNotFoundError:
+    from scripts.normalize_pdf_word_spacing import normalize_text
 ROOT=Path(__file__).resolve().parents[1]
 PDF=ROOT/'Bible essénienne (classée par livres).pdf'
 BOOKS=ROOT/'data/corpus/books'
 BOOK_MIN=int(os.environ.get('BOOK_MIN','1')); BOOK_MAX=int(os.environ.get('BOOK_MAX','999'))
 
 def clean(value:str)->str:
- value=re.sub(r'\s+',' ',value).strip(); value=re.sub(r'^([A-ZÀ-ÖØ-Ý])\s+([a-zà-öø-ÿ])',r'\1\2',value); value=re.sub(r'\s+([,.;:!?])',r'\1',value); value=re.sub(r"([’'])\s+",r'\1',value); return value
+ value=re.sub(r'\s+',' ',value).strip(); value=re.sub(r'^([A-ZÀ-ÖØ-Ý])\s+([a-zà-öø-ÿ])',r'\1\2',value); value=re.sub(r'\s+([,.;:!?])',r'\1',value); value=re.sub(r"([’'])\s+",r'\1',value); return normalize_text(value)
 @lru_cache(maxsize=None)
 def pdf_page(page:int)->tuple[str,...]:
  raw=subprocess.run(['pdftotext','-layout','-f',str(page),'-l',str(page),str(PDF),'-'],check=True,capture_output=True,text=True).stdout

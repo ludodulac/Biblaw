@@ -7,6 +7,12 @@ import re
 import subprocess
 from pathlib import Path
 
+# Repair the reviewed PDF glyph spacing without changing the source wording.
+try:
+    from normalize_pdf_word_spacing import normalize_text
+except ModuleNotFoundError:
+    from scripts.normalize_pdf_word_spacing import normalize_text
+
 ROOT = Path(__file__).resolve().parents[1]
 PDF = ROOT / "Bible essénienne (classée par livres).pdf"
 FIRST_PAGE, LAST_PAGE = 1071, 1194
@@ -43,7 +49,7 @@ TITLES = {
 def unwrap(value: str) -> str:
     value = re.sub(r"-\n\s*", "", value)
     value = re.sub(r"\n\s*", " ", value)
-    return re.sub(r"\s+", " ", value).strip()
+    return normalize_text(re.sub(r"\s+", " ", value).strip())
 
 
 def extract_pages() -> list[tuple[int, str]]:

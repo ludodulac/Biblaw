@@ -13,6 +13,12 @@ import subprocess
 from collections import Counter
 from pathlib import Path
 
+# Repair the reviewed PDF glyph spacing without changing the source wording.
+try:
+    from normalize_pdf_word_spacing import normalize_text
+except ModuleNotFoundError:
+    from scripts.normalize_pdf_word_spacing import normalize_text
+
 ROOT = Path(__file__).resolve().parents[1]
 PDF = ROOT / "Bible essénienne (classée par livres).pdf"
 INVENTORY = ROOT / "data/pilot/book-inventory.json"
@@ -23,7 +29,7 @@ ARCHANGELS = {"michaël":"michael","raphaël":"raphael","gabriel":"gabriel","our
 def unwrap(value: str) -> str:
     value = re.sub(r"-\n\s*", "", value)
     value = re.sub(r"\n\s*", " ", value)
-    return re.sub(r"\s+", " ", value).strip()
+    return normalize_text(re.sub(r"\s+", " ", value).strip())
 
 
 def clean_title(value: str) -> str:
@@ -35,7 +41,7 @@ def clean_title(value: str) -> str:
     value = re.sub(r"([’'])\s+", r"\1", value)
     value = re.sub(r"\s+-\s*", "-", value)
     value = re.sub(r"\s+d\s+[’']", " d’", value)
-    return value.strip()
+    return normalize_text(value.strip())
 
 
 def page_text(first: int, last: int) -> list[tuple[int, str]]:
