@@ -267,5 +267,7 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
+      - name: Laisser GitHub indexer l’artefact publié
+        run: sleep 10
       - id: deployment
         uses: actions/deploy-pages@v5
