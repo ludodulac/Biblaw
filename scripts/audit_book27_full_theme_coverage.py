@@ -13,7 +13,7 @@ HISTORICAL, ADDED, VERSES = 312, 201, 746
 TRUNCATED_TITLES = {
     160: "Ne prenez pas d’engagements à la",
     165: "Connaissez-vous le nom et la",
-    173: "Avant d’aller vers les D ieux,",
+    173: "Avant d’aller vers les Dieux,",
 }
 
 
