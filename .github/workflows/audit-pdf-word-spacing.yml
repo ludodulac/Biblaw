@@ -1,0 +1,16 @@
+name: Audit corpus PDF word spacing
+on:
+  push:
+    branches: [fix/corpus-espaces-pdf-20261218]
+    paths:
+      - 'scripts/audit_pdf_word_spacing.py'
+      - '.github/workflows/audit-pdf-word-spacing.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python scripts/audit_pdf_word_spacing.py
